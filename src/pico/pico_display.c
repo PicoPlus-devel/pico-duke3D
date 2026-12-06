@@ -19,13 +19,19 @@
 #include "pico/multicore.h"
 #include "hardware/clocks.h"
 
+#if DUKE_LCD
+#include "duke_lcd.h"               // the Touch Deck LCD instead of HDMI
+#else
 #include "video_output.h"          // pico_hdmi
+#endif
 #include "duke_dostext.h"
 #include "duke_leds.h"
 #if BUILD_FOR_BOOTLOADER
 #include "duke_boot.h"
 #endif
+#if !DUKE_LCD
 #include "hstx_data_island_queue.h"
+#endif
 #include "duke_settings.h"
 
 // BUILD engine headers (declarations + functions we drive).
@@ -53,7 +59,7 @@ extern int32_t *horizlookup, *horizlookup2;
 #define FB_H 200
 
 static uint8_t  s_fb8[FB_W * FB_H];       // 8bpp — frameplace points here
-static uint16_t s_rgb[FB_W * FB_H];       // RGB555 — scanned out by core1
+static uint16_t s_rgb[FB_W * FB_H];       // RGB555 — scanned out by core1 (LCD: sent)
 static uint16_t s_pal555[256];            // palette lookup (RGB555)
 static uint8_t  s_pal_bgr888[256 * 3];    // same palette, 8-bit BGR (screenshots)
 
@@ -65,6 +71,7 @@ static bool s_video_up = false;
 static volatile bool s_pal_dirty = false;   // palette changed since the last expand
 static uint32_t s_last_page_us = 0;         // when _nextpage last ran
 
+#if !DUKE_LCD
 // core1 (DMA IRQ): fill 320 words (two RGB555 px each) from the RGB555 frame,
 // vertical nearest-neighbour 480->200, horizontal 2x doubling. Kept minimal.
 static void __not_in_flash_func(duke_scanline_cb)(uint32_t v_scanline,
@@ -80,16 +87,28 @@ static void __not_in_flash_func(duke_scanline_cb)(uint32_t v_scanline,
         line_buffer[i] = px | (px << 16);
     }
 }
+#endif
 
 // 8bpp -> RGB555 through the current palette. Called from _nextpage() every
 // frame, and from duke_pico_idle() when the palette changed but the game has
 // stopped flipping (see the comment there).
+//
+// On the LCD the surface is sent frame by frame (duke_lcd.c): wait until the
+// send of the previous frame has read it, then send the new one. The wait is
+// bounded, so a stalled core1 cannot hang the game.
 static void expand_frame(void)
 {
+#if DUKE_LCD
+    const uint32_t t0 = time_us_32();
+    while (duke_lcd_busy() && time_us_32() - t0 < 50000u) tight_loop_contents();
+#endif
     const uint8_t *src = s_fb8;
     uint16_t *dst = s_rgb;
     for (int i = 0; i < FB_W * FB_H; i++) dst[i] = s_pal555[src[i]];
     s_pal_dirty = false;
+#if DUKE_LCD
+    duke_lcd_present();
+#endif
 }
 
 static void __not_in_flash_func(duke_vsync_cb)(void)
@@ -116,10 +135,24 @@ void duke_video_ensure_up(void)
 {
     if (s_video_up) return;
 
-    // clk_hstx is configured to a fixed 126 MHz in duke_boot before we get here.
-    assert(clock_get_hz(clk_hstx) == 126000000u);
     memset(s_pal555, 0, sizeof(s_pal555));
     memset(s_rgb, 0, sizeof(s_rgb));
+
+#if DUKE_LCD
+    // The LCD of the Fruit Jam Touch Deck. No HDMI, so the sound takes the DVI
+    // path: I2S, to the speaker or the headphones. The audio pump runs in
+    // core1's main loop as on HDMI, and the 60 Hz tick drives duke_vsync_cb.
+    {
+        extern void duke_audio_set_dvi(bool dvi);
+        extern void duke_audio_core1_task(void);
+        duke_audio_set_dvi(true);
+        duke_lcd_init(duke_vsync_cb, duke_audio_core1_task, s_core1_stack, sizeof(s_core1_stack));
+        duke_lcd_show(s_rgb, FB_W, FB_H);
+    }
+    s_video_up = true;
+#else
+    // clk_hstx is configured to a fixed 126 MHz in duke_boot before we get here.
+    assert(clock_get_hz(clk_hstx) == 126000000u);
 
     // HDMI or DVI as stored (duke_settings.c). HDMI emits audio data islands;
     // init the DI queue before video comes up (M0-proven order), in DVI mode as
@@ -148,6 +181,7 @@ void duke_video_ensure_up(void)
     printf("pico_display: HSTX 640x480 %s up (clk_hstx=%lu)\n",
            video_output_get_dvi_mode() ? "DVI" : "HDMI",
            (unsigned long)clock_get_hz(clk_hstx));
+#endif
 
     // Put Duke's DOS startup sequence on screen. Everything printed before this
     // point -- the banner, the clock report, the PSRAM lines -- is held in the
@@ -158,7 +192,9 @@ void duke_video_ensure_up(void)
     duke_dostext_init(s_rgb, FB_W);
 }
 
-// The OPTIONS menu's DISPLAY row (menues.c): 1 for DVI, 0 for HDMI.
+#if !DUKE_LCD
+// The OPTIONS menu's DISPLAY row (menues.c): 1 for DVI, 0 for HDMI. Not on
+// the LCD, which has no HDMI connector.
 int duke_display_is_dvi(void)
 {
     return video_output_get_dvi_mode();
@@ -175,6 +211,7 @@ void duke_display_set_dvi(int dvi)
     duke_settings_save_display(dvi != 0);
     printf("pico_display: %s\n", dvi ? "DVI" : "HDMI");
 }
+#endif
 
 // Hand the RGB555 scanout surface back to the DOS console (duke_fatal). Lives
 // here because s_rgb is private to this file.

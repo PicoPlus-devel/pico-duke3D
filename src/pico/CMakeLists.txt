@@ -188,6 +188,17 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "-fms-extensions"
 )
 
+# The display: HDMI through pico_hdmi, or the ILI9341 SPI LCD of the Fruit Jam
+# Touch Deck (DUKE_LCD, which its board header defines as well): duke_lcd.c,
+# with the sound always on I2S. The library keeps pico_hdmi's place in the link.
+if (DUKE_LCD)
+    target_sources(duke3d_game PRIVATE duke_lcd.c)
+    target_compile_definitions(duke3d_game PRIVATE DUKE_LCD=1)
+    set(DUKE_DISPLAY_LIB ili9341)
+else()
+    set(DUKE_DISPLAY_LIB pico_hdmi)
+endif()
+
 target_link_libraries(duke3d_game PRIVATE
     duke
     pico_stdlib
@@ -199,7 +210,7 @@ target_link_libraries(duke3d_game PRIVATE
     hardware_pio
     hardware_i2c
     hardware_spi
-    pico_hdmi
+    ${DUKE_DISPLAY_LIB}
     pico_audio_i2s_shared
     tlv320dac3100
     pico_fatfs
@@ -236,12 +247,31 @@ endif()
 # (Murmulator M2: GPIO 0/1 are its Wii connector, so DUKE_NO_STDIO_UART=1 and
 # printf reaches only the DOS startup screen on HDMI). Native USB is never a
 # stdio device here — it is the host port on the non-PIO-USB boards.
-if (DUKE_NO_STDIO_UART)
+if (DUKE_USB_CDC_STDIO)
+    # Except on the Fruit Jam Touch Deck, whose GPIO 44 (the UART's TX) is a
+    # button: stdio over USB CDC on the native USB port, which is free there
+    # because the host is on PIO USB. The device side of TinyUSB is started in
+    # duke_boot.c and pumped by stdio_usb's low-priority interrupt; the SDK
+    # supplies the descriptors. See tusb_config.h.
     pico_enable_stdio_uart(duke3d_game 0)
+    pico_enable_stdio_usb(duke3d_game 1)
+    target_compile_definitions(duke3d_game PRIVATE
+        DUKE_USB_CDC_STDIO=1
+        PICO_STDIO_USB_ENABLE_IRQ_BACKGROUND_TASK=1
+        PICO_STDIO_USB_ENABLE_TINYUSB_INIT=0
+        PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=1
+        PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=0
+        PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=0
+        PICO_STDIO_USB_STDOUT_TIMEOUT_US=10000
+    )
+    target_link_libraries(duke3d_game PRIVATE tinyusb_device pico_unique_id)
+elseif (DUKE_NO_STDIO_UART)
+    pico_enable_stdio_uart(duke3d_game 0)
+    pico_enable_stdio_usb(duke3d_game 0)
 else()
     pico_enable_stdio_uart(duke3d_game 1)
+    pico_enable_stdio_usb(duke3d_game 0)
 endif()
-pico_enable_stdio_usb(duke3d_game 0)
 
 # Core0 stack. The SDK default is 2 KB, which this engine overruns: BUILD/Duke
 # have deep frames (resetpspritevars ~1.9 KB, tics ~1.5 KB, enterlevel ~1.3 KB),

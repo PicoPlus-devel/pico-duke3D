@@ -9,3 +9,7 @@ NOHSTXCLOCK and now links hardware_resets explicitly. hstx.c is not built.
 
 pwm_audio/: local addition pwm_audio_get_fill() (the ring fill, for pacing the mixer by the
 PWM jack alone in DVI display mode, when there is no HDMI audio).
+
+ili9341/: the SPI LCD driver of the Fruit Jam Touch Deck (panel, scan-out engine and 60 Hz
+tick), copied unchanged from pico_shared drivers/ili9341 (the fruitjamTouch work; pico-bootLoader's
+copy). Built only for the fruitjamtd board (DUKE_LCD), through src/pico/duke_lcd.c.

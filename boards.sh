@@ -9,7 +9,7 @@
 # invokes those scripts itself and puts the result on the SD card under
 # /emu/<HW_CONFIG>/.
 
-RELEASE_BOARDS="fruitjam murmulatorm2 adafruitdvisd olimexpicopc pizeroliupcb picocomputer3"
+RELEASE_BOARDS="fruitjam murmulatorm2 adafruitdvisd olimexpicopc pizeroliupcb picocomputer3 fruitjamtd"
 
 # Human-readable name, for the release notes.
 board_name() {
@@ -20,6 +20,7 @@ board_name() {
         olimexpicopc)  echo "Olimex RP2040-PICO-PC + Pico 2" ;;
         pizeroliupcb)  echo "Waveshare RP2350-PiZero on the PCB by Liu Szuping" ;;
         picocomputer3) echo "Pico Computer 3 (PC3)" ;;
+        fruitjamtd)    echo "Adafruit Fruit Jam + Fruit Jam Touch Deck 2.8\" LCD" ;;
         *)             echo "$1" ;;
     esac
 }
@@ -34,6 +35,7 @@ board_hwconfig() {
         olimexpicopc)  echo 15 ;;
         pizeroliupcb)  echo 18 ;;
         picocomputer3) echo 17 ;;
+        fruitjamtd)    echo 19 ;;
         *)             echo "?" ;;
     esac
 }
@@ -43,7 +45,7 @@ board_hwconfig() {
 # HAS_USBPIO in <tag>_cflags.h, which duke_usb_input.cpp cross-checks.
 board_needs_pio_usb() {
     case "$1" in
-        fruitjam|pizeroliupcb) return 0 ;;
+        fruitjam|pizeroliupcb|fruitjamtd) return 0 ;;
         *)                     return 1 ;;
     esac
 }

@@ -1,14 +1,15 @@
 # pico-duke3D
 
-A port of Duke Nukem 3D to six small RP2350 hobby boards. Output is HDMI, input is
-a USB gamepad, keyboard or mouse, and the game data comes off an SD card.
+A port of Duke Nukem 3D to seven small RP2350 hobby boards. Output is HDMI, or the
+display of the Fruit Jam Touch Deck, input is a USB gamepad, keyboard or mouse, and the
+game data comes off an SD card.
 
 The game data stays on the card, so switching between the shareware episode and the
 full Atomic Edition means replacing one file.
 
 ## What works
 
-- Video over HDMI
+- Video over HDMI, or on the 320×240 display of the Fruit Jam Touch Deck
 - Sound effects and Adlib / Sound Blaster music
 - USB gamepads, keyboards and mice, plus NES, SNES and Wii Classic controllers on the
   boards that have those connectors, and a SNES Mouse on the Adafruit DVI + SD board
@@ -21,29 +22,28 @@ full Atomic Edition means replacing one file.
 
 ## What you need
 
-- One of the six [boards](#which-board) below
+- One of the seven [boards](#which-board) below
 - A micro SD card, formatted FAT or exFAT
 - `DUKE3D.GRP` — the game's data file. The shareware version works, as does the one
   from the registered or Atomic Edition.
-- An HDMI screen, and a gamepad or a keyboard. Either input is sufficient on its own:
+- An HDMI screen (not with the Fruit Jam Touch Deck), and a gamepad or a keyboard. Either input is sufficient on its own:
   the game can be played, saved and loaded with a gamepad alone. A mouse is optional,
   for turning and aiming.
 
 ## Which board
 
-The first five are tested and working on real hardware. The Pico Computer 3 has not been
-tested yet.
+All but the Pico Computer 3 are tested and working on real hardware.
 
-| | Fruit Jam | Murmulator M2 | Adafruit DVI + SD | Olimex RP2040-PICO-PC | RP2350-PiZero PCB | Pico Computer 3 |
-|---|---|---|---|---|---|---|
-| Video | HDMI 640×480 | same | same | same | same, on the PCB's HDMI port | same |
-| Sound | headphones **or** HDMI — switches when you plug in | headphones and HDMI at once; in DVI, the default, headphones only | headphones (optional module) and HDMI at once | audio jack and HDMI at once | audio jack and HDMI at once | audio jack and HDMI at once |
-| USB pad / keyboard / mouse | plug straight in | needs an OTG adapter | needs an OTG adapter | plug straight into the USB-A socket | one device, on the PiZero's PIO-USB port | plug straight into the USB-A ports, up to three devices |
-| NES/SNES controller ports | — | two | two, also for a SNES Mouse | one, on the UEXT connector | two, also for a SNES Mouse | two, on the I/O header |
-| Wii Classic pad | yes | yes | — | — | — | yes, on the I/O header |
-| Lights | blinking LED, plus five LEDs used as a sound-level meter | blinking LED | blinking LED | blinking LED | blinking LED | blinking LED |
-| Also needed | — | — | the module must be a **Pimoroni Pico Plus 2** | a Pico 2 with a **PSRAM chip fitted on GPIO 8** | a **PSRAM chip soldered onto the PiZero** | — |
-| Folder on the SD card, **when using [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader)** | `/emu/8/` | `/emu/13/` | `/emu/2/` | `/emu/15/` | `/emu/18/` | not supported by the bootloader yet |
+| | Fruit Jam | Murmulator M2 | Adafruit DVI + SD | Olimex RP2040-PICO-PC | RP2350-PiZero PCB | Pico Computer 3 | Fruit Jam Touch Deck |
+|---|---|---|---|---|---|---|---|
+| Video | HDMI 640×480 | same | same | same | same, on the PCB's HDMI port | same | the Touch Deck's 320×240 display |
+| Sound | headphones **or** HDMI — switches when you plug in | headphones and HDMI at once; in DVI, the default, headphones only | headphones (optional module) and HDMI at once | audio jack and HDMI at once | audio jack and HDMI at once | audio jack and HDMI at once | the Fruit Jam's speaker, or headphones while they are plugged in |
+| USB pad / keyboard / mouse | plug straight in | needs an OTG adapter | needs an OTG adapter | plug straight into the USB-A socket | one device, on the PiZero's PIO-USB port | plug straight into the USB-A ports, up to three devices | plug straight in |
+| NES/SNES controller ports | — | two | two, also for a SNES Mouse | one, on the UEXT connector | two, also for a SNES Mouse | two, on the I/O header | — |
+| Wii Classic pad | yes | yes | — | — | — | yes, on the I/O header | yes |
+| Lights | blinking LED, plus five LEDs used as a sound-level meter | blinking LED | blinking LED | blinking LED | blinking LED | blinking LED | as on the Fruit Jam |
+| Also needed | — | — | the module must be a **Pimoroni Pico Plus 2** | a Pico 2 with a **PSRAM chip fitted on GPIO 8** | a **PSRAM chip soldered onto the PiZero** | — | — |
+| Folder on the SD card, **when using [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader)** | `/emu/8/` | `/emu/13/` | `/emu/2/` | `/emu/15/` | `/emu/18/` | `/emu/17/` | `/emu/19/` |
 
 The Adafruit DVI + SD entry is a self-built option: a Pico-shaped module on a
 breadboard or a small circuit board, with an
@@ -103,6 +103,20 @@ board yet, and the pin assignment of its I/O header may still change.
 - A Wii Classic pad connects to I2C0: SDA on GPIO 20 and SCL on GPIO 21.
 - The serial console is UART1: TX on GPIO 8, RX on GPIO 9.
 - The heartbeat LED on GPIO 25 blinks when jumper H5 is set to 1-2.
+
+The Fruit Jam Touch Deck is the Adafruit
+[Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B), a 320×240
+display that plugs onto the Fruit Jam and is used instead of an HDMI screen. The
+pico_shared emulators call this combination HW_CONFIG 19. Use the firmware built for it
+(`duke3d_game_fruitjamtd.uf2`), not the one for the Fruit Jam.
+
+- The game's picture fills the display, as it fills an HDMI screen. There is no HDMI
+  output, and **OPTIONS → DISPLAY** is not offered.
+- USB devices and a Wii Classic pad connect as on the Fruit Jam.
+- The USB-C port of the Fruit Jam appears on a computer as a serial port that carries
+  the log messages. The Fruit Jam's UART is not used: the buttons of the Touch Deck use
+  its pins.
+- The touch screen and the buttons of the Touch Deck are not used.
 
 ## PicoNES PCB
 
@@ -186,7 +200,7 @@ Gavin Knight ([DynaMight1124](https://github.com/DynaMight1124)) designed an NES
 4. Copy `DUKE3D.GRP` onto the SD card in a folder named `roms/duke3d`, and insert the
    card.
 
-Then connect the HDMI cable and a controller.
+Then connect the HDMI cable (not on the Fruit Jam Touch Deck) and a controller.
 
 Savegames, settings and screenshots are written to the card as you play:
 
@@ -308,7 +322,7 @@ not exist on a NES pad**, so the first press of any of them is proof. Until that
 arrives the port assumes a NES pad, because guessing wrong that way costs a SNES player
 one press, while guessing the other way leaves a NES player with no fire button at all.
 
-**Wii Classic pads** on the Fruit Jam, Murmulator M2 and Pico Computer 3: a NES Classic Mini, SNES
+**Wii Classic pads** on the Fruit Jam, the Fruit Jam Touch Deck, Murmulator M2 and Pico Computer 3: a NES Classic Mini, SNES
 Classic Mini or Wii Classic Controller (Pro), on an adapter such as the
 [Adafruit Wii Nunchuck Adapter](https://www.adafruit.com/product/4836). Unlike USB,
 these can be connected at any time, including during play; the pad is detected within a
@@ -478,6 +492,8 @@ square: a viewer that takes the 320×200 size literally will stretch the 4:3 pic
 on the screen.
 
 ## Display mode
+
+The Fruit Jam Touch Deck has no HDMI connector, so this setting is not offered there.
 
 The HDMI connector sends either an HDMI or a DVI signal. HDMI carries picture and sound.
 DVI carries the picture only and is meant for monitors and TVs that do not accept an HDMI

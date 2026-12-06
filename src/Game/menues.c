@@ -259,6 +259,18 @@ void __attribute__((noreturn)) duke_reboot_to_bootsel(void);
 // and stores the choice on the SD card (/settings_DUKE3D.dat).
 int duke_display_is_dvi(void);
 void duke_display_set_dvi(int dvi);
+
+// The OPTIONS page's extra rows on the Pico: DISPLAY (HDMI or DVI) and
+// BOOTSEL MODE. The LCD of the Fruit Jam Touch Deck (DUKE_LCD) has no HDMI
+// connector, so no DISPLAY row there, and BOOTSEL MODE moves up.
+#if DUKE_LCD
+#define PICO_OPTIONS_ROWS 7
+#define PICO_ROW_BOOTSEL  6
+#else
+#define PICO_OPTIONS_ROWS 8
+#define PICO_ROW_DISPLAY  6
+#define PICO_ROW_BOOTSEL  7
+#endif
 #endif
 
 int loadplayer(int8_t spot)
@@ -2495,7 +2507,7 @@ else
             c = (320>>1)-120;
 
 #ifdef PLATFORM_PICO
-            x = probe(c+6,43,16,8); // two extra rows: DISPLAY, BOOTSEL MODE
+            x = probe(c+6,43,16,PICO_OPTIONS_ROWS); // extra rows: DISPLAY, BOOTSEL MODE
 #else
             x = probe(c+6,43,16,6);
 #endif
@@ -2543,11 +2555,13 @@ else
                     break;
 
 #ifdef PLATFORM_PICO
-                case 6: // HDMI <-> DVI, at once (no apply step)
+#ifdef PICO_ROW_DISPLAY
+                case PICO_ROW_DISPLAY: // HDMI <-> DVI, at once (no apply step)
                     duke_display_set_dvi(!duke_display_is_dvi());
                     break;
+#endif
 
-                case 7: // reset into the ROM bootloader, i.e. the UF2 drive
+                case PICO_ROW_BOOTSEL: // reset into the ROM bootloader, i.e. the UF2 drive
                     // Nothing else on this path writes the config: the board
                     // resets the moment the row is picked, so the usual
                     // gameexit() -> Shutdown() -> ShutDown() -> CONFIG_WriteSetup()
@@ -2589,21 +2603,24 @@ else
             }
 
 #ifdef PLATFORM_PICO
+#ifdef PICO_ROW_DISPLAY
             // The HDMI connector's mode. DVI is for monitors that do not accept
             // HDMI; it carries no sound, which then plays on the board's output.
-            menutext(c,43+16*6,SHX(-12),PHX(-12),"DISPLAY");
-            menutext(c+160+40,43+16*6,SHX(-12),PHX(-12),duke_display_is_dvi() ? "DVI" : "HDMI");
+            menutext(c,43+16*PICO_ROW_DISPLAY,SHX(-12),PHX(-12),"DISPLAY");
+            menutext(c+160+40,43+16*PICO_ROW_DISPLAY,SHX(-12),PHX(-12),duke_display_is_dvi() ? "DVI" : "HDMI");
+#endif
 
             // An action, not a toggle, so label only -- no value in the second
             // column (same as PARENTAL LOCK on the GAME OPTIONS page). Last on
             // purpose: it resets the board the moment it is picked, with no "are
             // you sure", so it wants to be the hardest row to land on by accident.
-            menutext(c,43+16*7,SHX(-14),PHX(-14),"BOOTSEL MODE");
+            menutext(c,43+16*PICO_ROW_BOOTSEL,SHX(-14),PHX(-14),"BOOTSEL MODE");
 
-            // probe() returns -probey-2 while idling on a row, so -9 is row 7.
+            // probe() returns -probey-2 while idling on a row, so -9 is row 7 (-8
+            // is row 6 on the LCD).
             // With no confirmation page, this line is the only warning there is.
-            if(x == -9)
-                gametext(320>>1,43+16*8+4,"*** RESETS THE BOARD FOR REFLASHING ***",0,2+8+16);
+            if(x == -(PICO_ROW_BOOTSEL + 2))
+                gametext(320>>1,43+16*(PICO_ROW_BOOTSEL + 1)+4,"*** RESETS THE BOARD FOR REFLASHING ***",0,2+8+16);
 #endif
 
             break;

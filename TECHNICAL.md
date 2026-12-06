@@ -114,6 +114,21 @@ the M2. That program does not have the timing the SNES Mouse needs, so
 `NESPAD_SNES_MOUSE` is off. The four USB-A ports are behind the board's hub;
 `tusb_config.h` allows one hub (`CFG_TUH_HUB 1`) and three devices.
 
+`fruitjamtd` is the Fruit Jam with the Adafruit Fruit Jam Touch Deck 2.8" (Rev B),
+`HW_CONFIG 19`: the Fruit Jam column above, except for video, sound routing and the
+console. The picture goes to the Deck's ILI9341 320×240 SPI LCD (SPI1 at 64 MHz: SCK 30,
+MOSI 31, MISO 28, CS 6, DC 7, RST 41, backlight 10; GP46, the ESP32-C6's chip select on
+the same bus, is held high) instead of HSTX. `DUKE_LCD` builds `src/pico/duke_lcd.c`
+and the vendored pico_shared `ili9341` driver in place of `pico_hdmi`: core1 runs the
+driver's scan-out interrupts and a 60 Hz tick that stands in for the HDMI vertical sync,
+and `pico_display.c` hands each finished frame of `s_rgb` to the driver in ON_DEMAND
+mode, waiting for the previous send to finish reading it before the next conversion, so
+the picture does not tear. Sound always takes the I2S path that DVI mode uses on the
+HDMI boards, and the display mode menu item is compiled out. GP44, the Fruit Jam's UART
+TX, is a Deck button, so `DUKE_USB_CDC_STDIO` puts stdio on USB CDC on the native USB
+port (TinyUSB device on rhport 0, started before `stdio_init_all`; the USB host stays on
+Pico-PIO-USB) and `NO_USE_UART` keeps the hardfault breadcrumb off the UART.
+
 Two consequences worth knowing on the Murmulator:
 
 * **No serial log.** The DOS-style startup screen on HDMI is the log — it mirrors
@@ -161,6 +176,8 @@ Requires `PICO_SDK_PATH` in the environment (SDK 2.2.0 or 2.3.1, arm-none-eabi-g
 ./pizeroliupcb-build-forbootloader.sh    # -> build_bl_pizeroliupcb/...
 ./picocomputer3-build.sh                 # -> build_picocomputer3/src/pico/duke3d_game.uf2
 ./picocomputer3-build-forbootloader.sh   # -> build_bl_picocomputer3/...
+./fruitjamtd-build.sh                    # -> build_fruitjamtd/src/pico/duke3d_game.uf2
+./fruitjamtd-build-forbootloader.sh      # -> build_bl_fruitjamtd/...
 ```
 
 A plain `cmake -S . -B build` (VSCode / CMake Tools) still configures for the Fruit
@@ -462,6 +479,7 @@ adafruitdvisd_cflags.h         board config (HW_CONFIG 2), likewise
 olimexpicopc_cflags.h          board config (HW_CONFIG 15), likewise
 pizeroliupcb_cflags.h          board config (HW_CONFIG 18), likewise
 picocomputer3_cflags.h         board config (HW_CONFIG 17), likewise
+fruitjamtd_cflags.h            board config (HW_CONFIG 19, Fruit Jam Touch Deck), likewise
 boards/                        board headers the pico-sdk lacks (from pico_shared)
 <tag>-build.sh                 standalone build for that board
 <tag>-build-forbootloader.sh   pico-bootLoader app-partition build

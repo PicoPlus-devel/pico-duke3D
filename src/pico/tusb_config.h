@@ -51,7 +51,10 @@
 #define CFG_TUH_RPI_PIO_USB 0
 #endif
 
-#if CFG_TUSB_MCU == OPT_MCU_LPC43XX || CFG_TUSB_MCU == OPT_MCU_LPC18XX || CFG_TUSB_MCU == OPT_MCU_MIMXRT10XX
+#if DUKE_USB_CDC_STDIO
+  // RHPort 0 is the console (device, see the end of this file); the host is on
+  // PIO USB. Both are started with tusb_init(rhport, init), so no port mode here.
+#elif CFG_TUSB_MCU == OPT_MCU_LPC43XX || CFG_TUSB_MCU == OPT_MCU_LPC18XX || CFG_TUSB_MCU == OPT_MCU_MIMXRT10XX
   #define CFG_TUSB_RHPORT0_MODE       (OPT_MODE_HOST | OPT_MODE_HIGH_SPEED)
 #else
   #define CFG_TUSB_RHPORT0_MODE       OPT_MODE_HOST
@@ -110,6 +113,30 @@
 //#define CFG_TUH_HID_EPOUT_BUFSIZE   64
 // not sure we send much
 #define CFG_TUH_HID_EPOUT_BUFSIZE   16
+
+//--------------------------------------------------------------------
+// DEVICE: the console over USB CDC (DUKE_USB_CDC_STDIO)
+//--------------------------------------------------------------------
+// The Fruit Jam Touch Deck has a button on GPIO 44, the UART's TX, so stdio runs
+// over USB CDC on the RP2350's own USB port (RHPort 0) instead, through the Pico
+// SDK's stdio_usb and its default descriptors (src/pico/CMakeLists.txt). The
+// device is started before stdio (duke_boot.c) and pumped by stdio_usb in a
+// low-priority interrupt; the USB host stays on PIO USB.
+#if DUKE_USB_CDC_STDIO
+#if !CFG_TUH_RPI_PIO_USB
+#error "DUKE_USB_CDC_STDIO needs the USB host on PIO USB: the native port is the console"
+#endif
+#define CFG_TUD_ENABLED             1
+#define CFG_TUD_ENDPOINT0_SIZE      64
+#define CFG_TUD_CDC                 1
+#define CFG_TUD_CDC_RX_BUFSIZE      256
+#define CFG_TUD_CDC_TX_BUFSIZE      1024
+#define CFG_TUD_CDC_EP_BUFSIZE      64
+#define CFG_TUD_MSC                 0
+#define CFG_TUD_HID                 0
+#define CFG_TUD_MIDI                0
+#define CFG_TUD_VENDOR              0
+#endif
 
 #ifdef __cplusplus
  }

@@ -15,6 +15,8 @@
 #   pico_psram               (RP2350 QMI CS1 PSRAM init; trimmed, see its CMakeLists)
 #   pico_shared_pwm_audio    (stereo PWM audio jack fed with the HDMI samples;
 #                             Olimex RP2040-PICO-PC)
+#   ili9341                  (SPI LCD panel, scan-out engine and 60 Hz tick;
+#                             Fruit Jam Touch Deck)
 #
 # NOTE: this file is documentation, not build input. The root CMakeLists.txt
 # adds each driver directory by full path and never adds this one, so a
@@ -35,6 +37,7 @@ add_subdirectory(drivers/i2c_bus_recovery)
 add_subdirectory(drivers/tlv320dac3100)
 add_subdirectory(drivers/pico_audio_i2s)
 add_subdirectory(drivers/pico_hdmi)
+add_subdirectory(drivers/ili9341)
 if (PICO_ON_DEVICE)
     add_subdirectory(usb_hid)
     add_subdirectory(nespad)

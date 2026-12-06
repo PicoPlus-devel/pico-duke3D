@@ -17,6 +17,9 @@
 #include "hardware/uart.h"
 #include "hardware/watchdog.h"
 #include "hardware/structs/qmi.h"
+#if DUKE_USB_CDC_STDIO
+#include "tusb.h"
+#endif
 
 #include "duke_boot.h"
 #include "duke_dostext.h"
@@ -334,6 +337,19 @@ int main(void)
 
 {
     setup_clocks();
+#if DUKE_USB_CDC_STDIO
+    // The console is USB CDC on the RP2350's own USB port (tusb_config.h). The
+    // device must be up before stdio_init_all(): stdio_usb then pumps it from a
+    // low-priority interrupt for the rest of the run. clk_usb is 48 MHz from
+    // PLL_SYS here (DUKE_USB_ON_PLL_SYS).
+    {
+        const tusb_rhport_init_t dev_init = {
+            .role = TUSB_ROLE_DEVICE,
+            .speed = TUSB_SPEED_AUTO,
+        };
+        tusb_init(0, &dev_init);
+    }
+#endif
     stdio_init_all();
     // Mirror everything printed from here on to the DOS-style startup screen.
     // Registered before the first printf so the whole sequence is captured; the
