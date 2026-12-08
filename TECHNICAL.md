@@ -114,7 +114,7 @@ the M2. That program does not have the timing the SNES Mouse needs, so
 `NESPAD_SNES_MOUSE` is off. The four USB-A ports are behind the board's hub;
 `tusb_config.h` allows one hub (`CFG_TUH_HUB 1`) and three devices.
 
-`fruitjamtd` is the Fruit Jam with the Adafruit Fruit Jam Touch Deck 2.8" (Rev B),
+`fruitjamtd` is the Fruit Jam with the Adafruit Fruit Jam Touch Deck 2.8" (Rev A),
 `HW_CONFIG 19`: the Fruit Jam column above, except for video, sound routing and the
 console. The picture goes to the Deck's ILI9341 320×240 SPI LCD (SPI1 at 64 MHz: SCK 30,
 MOSI 31, MISO 28, CS 6, DC 7, RST 41, backlight 10; GP46, the ESP32-C6's chip select on

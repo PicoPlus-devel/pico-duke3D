@@ -104,8 +104,10 @@ board yet, and the pin assignment of its I/O header may still change.
 - The serial console is UART1: TX on GPIO 8, RX on GPIO 9.
 - The heartbeat LED on GPIO 25 blinks when jumper H5 is set to 1-2.
 
+<img src="docs/images/TouchDeck.jpg" width="400" alt="The Fruit Jam Touch Deck 2.8-inch display (Rev A) on a Fruit Jam">
+
 The Fruit Jam Touch Deck is the Adafruit
-[Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B), a 320×240
+[Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev A), a 320×240
 display that plugs onto the Fruit Jam and is used instead of an HDMI screen. The
 pico_shared emulators call this combination HW_CONFIG 19. Use the firmware built for it
 (`duke3d_game_fruitjamtd.uf2`), not the one for the Fruit Jam.
