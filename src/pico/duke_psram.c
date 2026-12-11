@@ -37,13 +37,16 @@ const char *duke_psram_error(void) { return s_error; }
 
 void duke_psram_init(void)
 {
-    int32_t sz = SetupPsram(PSRAM_CS_PIN);   // PSRAM_CS_PIN from the board cflags
+    // PSRAM_CS_PIN from the board cflags, then GPIO 47 if nothing answers there.
+    int cs;
+    int32_t sz = SetupPsramWithFallback(PSRAM_CS_PIN, &cs);
     if (sz <= 0) {
         snprintf(s_error_buf, sizeof(s_error_buf),
-                 "No PSRAM found on GPIO %d.\nDuke3D cannot run without it.",
-                 PSRAM_CS_PIN);
+                 "No PSRAM found on GPIO %d%s.\nDuke3D cannot run without it.",
+                 PSRAM_CS_PIN, PSRAM_FALLBACK_TEXT(PSRAM_CS_PIN));
         s_error = s_error_buf;
-        printf("duke_psram: NO PSRAM on GPIO %d — cannot run\n", PSRAM_CS_PIN);
+        printf("duke_psram: NO PSRAM on GPIO %d%s — cannot run\n",
+               PSRAM_CS_PIN, PSRAM_FALLBACK_TEXT(PSRAM_CS_PIN));
         return;
     }
     // The linker's PSRAM region (DUKE_PSRAM_SIZE, 8 MB by default) is an
@@ -57,8 +60,8 @@ void duke_psram_init(void)
     s_psram_limit = (detected_end < __psram_heap_end) ? detected_end : __psram_heap_end;
 
     size_t bss_len = (size_t)(__psram_bss_end - __psram_bss_start);
-    printf("duke_psram: %ld KB PSRAM; zeroing %u KB relocated bss at %p\n",
-           (long)(sz / 1024), (unsigned)(bss_len / 1024), (void *)__psram_bss_start);
+    printf("duke_psram: %ld KB PSRAM on GPIO %d; zeroing %u KB relocated bss at %p\n",
+           (long)(sz / 1024), cs, (unsigned)(bss_len / 1024), (void *)__psram_bss_start);
     if (s_psram_limit < __psram_bss_end) {
         // Not even the relocated .bss fits. Nothing good happens past here:
         // zeroing it would wrap, and the engine would run on arrays that alias
