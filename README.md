@@ -42,7 +42,7 @@ All but the Pico Computer 3 are tested and working on real hardware.
 | NES/SNES controller ports | — | two | two, also for a SNES Mouse | one, on the UEXT connector | two, also for a SNES Mouse | two, on the I/O header | — |
 | Wii Classic pad | yes | yes | — | — | — | yes, on the I/O header | yes |
 | Lights | blinking LED, plus five LEDs used as a sound-level meter | blinking LED | blinking LED | blinking LED | blinking LED | blinking LED | as on the Fruit Jam |
-| Also needed | — | — | the module must be a **Pimoroni Pico Plus 2** | a Pico 2 with a **PSRAM chip fitted on GPIO 8** | a **PSRAM chip soldered onto the PiZero** | — | — |
+| Also needed | — | — | the module must be a **Pimoroni Pico Plus 2** | a Pico 2 with a **PSRAM chip fitted on GPIO 8**, or a **Pimoroni Pico Plus 2** instead of the Pico 2 (PSRAM on GPIO 47) | a **PSRAM chip soldered onto the PiZero** | — | — |
 | Folder on the SD card, **when using [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader)** | `/emu/8/` | `/emu/13/` | `/emu/2/` | `/emu/15/` | `/emu/18/` | `/emu/17/` | `/emu/19/` |
 
 The Adafruit DVI + SD entry is a self-built option: a Pico-shaped module on a

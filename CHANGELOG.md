@@ -14,6 +14,15 @@ so keep the heading text exactly the tag name.
   headphones. USB devices and the Wii Classic pad work as on the Fruit Jam. See
   [Which board](https://github.com/PicoPlus-devel/pico-duke3D#which-board).
 
+## v0.7.1
+
+### Fixed
+
+- **The PSRAM of a Pimoroni Pico Plus 2 is now found** on boards that expect a PSRAM
+  chip on GPIO 8, such as the Olimex RP2040-PICO-PC with a Pico Plus 2 in place of the
+  Pico 2. When no PSRAM answers on GPIO 8, the game also tries GPIO 47, where the Pico
+  Plus 2 has it.
+
 ## v0.7_bl
 
 This version is built for
