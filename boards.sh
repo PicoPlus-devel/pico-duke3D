@@ -56,7 +56,7 @@ board_needs_pio_usb() {
 board_note() {
     case "$1" in
         adafruitdvisd) echo "needs a Pimoroni Pico Plus 2" ;;
-        olimexpicopc)  echo "needs PSRAM fitted on GPIO 8" ;;
+        olimexpicopc)  echo "needs PSRAM fitted on GPIO 8, or a Pimoroni Pico Plus 2 instead of the Pico 2" ;;
         pizeroliupcb)  echo "needs PSRAM soldered onto the PiZero (GPIO 47)" ;;
         picocomputer3) echo "not yet tested on hardware" ;;
         *)             echo "" ;;
