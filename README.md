@@ -1,8 +1,8 @@
 # pico-duke3D
 
-A port of Duke Nukem 3D to seven small RP2350 hobby boards. Output is HDMI, or the
-display of the Fruit Jam Touch Deck, input is a USB gamepad, keyboard or mouse, and the
-game data comes off an SD card.
+A port of Duke Nukem 3D to seven small RP2350 hobby boards. Output is HDMI, or an LCD
+screen, starting with the display of the Fruit Jam Touch Deck; input is a USB gamepad,
+keyboard or mouse, and the game data comes off an SD card.
 
 The game data stays on the card, so switching between the shareware episode and the
 full Atomic Edition means replacing one file.
