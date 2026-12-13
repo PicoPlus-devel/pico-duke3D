@@ -204,6 +204,15 @@ endif()
 # PIO program out of the image entirely, so the Fruit Jam build is unchanged.
 option(DUKE_NESPAD "Poll legacy NES/SNES controller ports over PIO" OFF)
 
+# --- Fruit Jam Touch Deck (fruitjamtd) ----------------------------------------
+# DUKE_LCD: the picture on the Deck's ILI9341 SPI LCD (src/pico/duke_lcd.c and
+# the ili9341 driver) instead of HDMI. DUKE_USB_CDC_STDIO: the console on USB
+# CDC on the native USB port, as the Deck has a button on the UART's TX pin.
+# Both are set by fruitjamtd-build*.sh, and fruitjamtd_cflags.h repeats them for
+# the C code; OFF leaves every other board unchanged.
+option(DUKE_LCD "ILI9341 SPI LCD instead of HDMI (Fruit Jam Touch Deck)" OFF)
+option(DUKE_USB_CDC_STDIO "stdio over USB CDC on the native USB port" OFF)
+
 # --- Vendored pico_shared drivers -------------------------------------------
 # Video (HSTX/HDMI), audio (I2S + TLV320 codec + headphone detect), PSRAM,
 # SD/FatFs, and USB HID input (keyboard/mouse/gamepads + XInput).
@@ -215,6 +224,7 @@ add_subdirectory(3rdparty/pico_shared_drivers/drivers/i2c_bus_recovery)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/tlv320dac3100)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_audio_i2s)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_hdmi)
+add_subdirectory(3rdparty/pico_shared_drivers/drivers/ili9341)   # Fruit Jam Touch Deck LCD (DUKE_LCD)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_fatfs)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_psram)
 add_subdirectory(3rdparty/tusb_xinput)

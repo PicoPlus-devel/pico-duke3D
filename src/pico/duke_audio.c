@@ -33,6 +33,9 @@
 //  plugged in), and on a board without I2S to the PWM jack, which then paces
 //  the mixer by its own fill level. HDMI mode is as described above.
 //
+//  The LCD of the Fruit Jam Touch Deck (DUKE_LCD) has no HDMI at all: the
+//  sound always goes to I2S as in DVI mode, to the speaker or the headphones.
+//
 //  DisableInterrupts/RestoreInterrupts (no-ops in the SDL build's dsl.c) are
 //  implemented as real IRQ save/disable here: they are what protects the
 //  multivoc voice list from the timer-IRQ pump on core0.
@@ -48,8 +51,10 @@
 
 #include "audio_i2s.h"                // pico_shared I2S + TLV320
 #include "tlv320dac3100.h"
+#if !DUKE_LCD
 #include "hstx_packet.h"              // pico_hdmi data-island audio
 #include "hstx_data_island_queue.h"
+#endif
 #include "duke_leds.h"                // duke_vu_add_chunk (stubs out with no strip)
 #include "pwm_audio.h"                // pico_shared PWM audio jack (no-op stubs without one)
 
@@ -89,10 +94,16 @@ void     RestoreInterrupts(uint32_t flags);
 // Sink state
 // ---------------------------------------------------------------------------
 typedef enum { SINK_HDMI = 0, SINK_HEADPHONES = 1 } sink_t;
-static volatile sink_t s_sink = SINK_HDMI;
 static bool s_i2s_ok = false;
+#if DUKE_LCD
+// No HDMI: I2S from the start, as in DVI mode.
+static volatile sink_t s_sink = SINK_HEADPHONES;
+static volatile bool s_dvi = true;
+#else
+static volatile sink_t s_sink = SINK_HDMI;
 // DVI display mode: no audio on the cable (duke_audio_set_dvi, core0).
 static volatile bool s_dvi = false;
+#endif
 // Exclusive-sink boards: headphones plugged in, and the sink and speaker
 // still to be set for a change of either (duke_audio_poll_headphone).
 static bool s_hp_in = false;
@@ -114,6 +125,19 @@ static int s_divsize = 0;             // bytes per division
 static int s_mixmode = 0;
 static volatile bool s_playing = false;
 
+#if DUKE_LCD
+// No HDMI audio on the LCD. The sink is always I2S there (s_dvi stays true), so
+// these are never reached; they stand in for the HDMI push and its queue.
+static inline void hstx_push_audio_sample(int left, int right)
+{
+    pwm_audio_push(left, right);
+}
+
+static inline uint32_t hstx_di_queue_get_level(void)
+{
+    return 0;
+}
+#else
 // ---------------------------------------------------------------------------
 // HDMI audio push — fruitjam-doom's pico_hdmi_glue pattern: accumulate 4
 // samples per data island, encode with IEC 60958 channel status, drop above
@@ -141,6 +165,7 @@ static void __not_in_flash_func(hstx_push_audio_sample)(int left, int right)
         acc_count = 0;
     }
 }
+#endif // DUKE_LCD
 
 // ---------------------------------------------------------------------------
 // The pump: mix divisions on demand and fan out to the active sink.
@@ -534,6 +559,9 @@ void duke_audio_poll_headphone(void)
 // from the OPTIONS menu. The sink and speaker follow at the next headphone poll.
 void duke_audio_set_dvi(bool dvi)
 {
+#if DUKE_LCD
+    dvi = true;   // no HDMI
+#endif
     s_dvi = dvi;
     s_route_dirty = true;
 }
